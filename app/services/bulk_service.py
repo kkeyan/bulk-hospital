@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
+from flask import current_app
 
 from app.extensions import db
 from app.models.batch import Batch, HospitalResult
@@ -12,9 +13,19 @@ from app.services import hospital_client
 MAX_WORKERS = 5
 
 
+def _create_hospital_in_context(
+    app: Any, name: str, address: str, phone: Optional[str], batch_id: str
+) -> Dict[str, Any]:
+    with app.app_context():
+        return hospital_client.create_hospital(
+            name=name, address=address, phone=phone, batch_id=batch_id
+        )
+
+
 def process_bulk_upload(
     rows: List[Dict[str, Any]]
 ) -> Tuple[Dict[str, Any], int]:
+    app = current_app._get_current_object()
     batch_id = str(uuid.uuid4())
     start_time = time.time()
 
@@ -25,11 +36,12 @@ def process_bulk_upload(
     with ThreadPoolExecutor(max_workers=min(len(rows), MAX_WORKERS)) as executor:
         future_to_row = {
             executor.submit(
-                hospital_client.create_hospital,
-                name=row["name"],
-                address=row["address"],
-                phone=row.get("phone"),
-                batch_id=batch_id,
+                _create_hospital_in_context,
+                app,
+                row["name"],
+                row["address"],
+                row.get("phone"),
+                batch_id,
             ): (i, row)
             for i, row in enumerate(rows, start=1)
         }
