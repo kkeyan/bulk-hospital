@@ -1,3 +1,9 @@
+databases:
+  - name: paribus-db
+    plan: free
+    databaseName: paribus
+    user: paribus
+
 services:
   - type: web
     name: paribus-hospital-api
@@ -18,4 +24,6 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: paribus-db
+          property: connectionString

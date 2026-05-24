@@ -4,7 +4,7 @@ A Flask-based bulk processing service that integrates with the Hospital Director
 
 ## Overview
 
-This service accepts a CSV file of hospital records, validates it, concurrently creates each hospital in the external Hospital Directory API under a shared batch ID, and activates the entire batch once all records are successfully created. Results are persisted to MySQL and can be retrieved at any time via a dedicated endpoint.
+This service accepts a CSV file of hospital records, validates it, concurrently creates each hospital in the external Hospital Directory API under a shared batch ID, and activates the entire batch once all records are successfully created. Results are persisted to PostgreSQL and can be retrieved at any time via a dedicated endpoint.
 
 ## Project Structure
 
@@ -44,7 +44,7 @@ Copy `.env.example` to `.env` and fill in your values before running locally.
 |---|---|---|
 | `FLASK_ENV` | `development` | Runtime environment: `development`, `production`, or `testing` |
 | `SECRET_KEY` | none | Flask secret key. Required in production. |
-| `DATABASE_URL` | `sqlite:///paribus.db` | SQLAlchemy connection URI. MySQL format: `mysql+pymysql://user:pass@host:3306/db` |
+| `DATABASE_URL` | `sqlite:///paribus.db` | SQLAlchemy connection URI. PostgreSQL format: `postgresql://user:pass@host:5432/db` |
 | `HOSPITAL_API_BASE_URL` | `https://hospital-directory.onrender.com` | Base URL of the external Hospital Directory API |
 | `CORS_ORIGINS` | `*` | Comma-separated list of allowed origins, or `*` to allow all |
 | `PORT` | `5000` | Port the development server listens on |
@@ -56,7 +56,7 @@ Copy `.env.example` to `.env` and fill in your values before running locally.
 ### Prerequisites
 
 - Python 3.8+
-- MySQL running locally, or leave `DATABASE_URL` unset to use SQLite
+- PostgreSQL running locally, or leave `DATABASE_URL` unset to use SQLite
 
 ### Setup
 
@@ -83,11 +83,11 @@ The API will be available at `http://localhost:5000`.
 
 ### Quick start with SQLite
 
-Skip MySQL entirely by leaving `DATABASE_URL` unset or setting it to `sqlite:///paribus.db`. The file is created automatically on first run.
+Skip PostgreSQL entirely by leaving `DATABASE_URL` unset or setting it to `sqlite:///paribus.db`. The file is created automatically on first run.
 
 ## Running with Docker
 
-Docker Compose starts the Flask app and a MySQL instance together. Credentials in `docker-compose.yml` are for local development only.
+Docker Compose starts the Flask app and a PostgreSQL instance together. Credentials in `docker-compose.yml` are for local development only.
 
 ```bash
 docker compose up --build
@@ -95,9 +95,9 @@ docker compose up --build
 
 Services started:
 - `app` on `http://localhost:5000`
-- `mysql` on port `3306`
+- `postgres` on port `5432`
 
-The app waits for MySQL to pass its healthcheck before starting.
+The app waits for PostgreSQL to pass its healthcheck before starting.
 
 ```bash
 docker compose down -v
@@ -105,15 +105,12 @@ docker compose down -v
 
 ## Deploying to Render
 
-This project includes a `render.yaml` for one-click deployment. Render does not provide managed MySQL, so you need an external MySQL instance (Railway, Aiven, or Clever Cloud all have free tiers).
+This project includes a `render.yaml` for one-click deployment. Render provisions a free PostgreSQL database automatically and wires `DATABASE_URL` to the web service.
 
 1. Push the repository to GitHub.
 2. Create a new Web Service on Render and connect the repository. Render detects `render.yaml` automatically.
-3. In the Render dashboard, set the `DATABASE_URL` environment variable to your external MySQL connection string:
-   ```
-   mysql+pymysql://<user>:<password>@<host>:3306/<database>
-   ```
-4. Deploy. `SECRET_KEY` is generated automatically by Render.
+3. Confirm the blueprint creates both the `paribus-db` database and the `paribus-hospital-api` web service.
+4. Deploy. `DATABASE_URL` and `SECRET_KEY` are set automatically by Render.
 
 ## Running Tests
 
@@ -300,7 +297,7 @@ Riverside Medical Center,789 River Rd,555-9999
 
 **Response helpers:** All routes use `success()` and `error()` helpers from `app/responses.py` instead of calling `jsonify` directly. This centralises serialisation and enforces a consistent response shape across every endpoint.
 
-**MySQL for persistence:** Batch results are stored in MySQL so they survive server restarts and can be retrieved long after the upload request completes. SQLite is used automatically when `DATABASE_URL` is not set, which covers local development and the test suite.
+**PostgreSQL for persistence:** Batch results are stored in PostgreSQL so they survive server restarts and can be retrieved long after the upload request completes. SQLite is used automatically when `DATABASE_URL` is not set, which covers local development and the test suite.
 
 **Application factory pattern:** `create_app(config_name)` initialises the app, extensions, CORS, and blueprints. Passing `"testing"` returns an app wired to an in-memory SQLite database, making tests fast and infrastructure-free.
 

@@ -7,33 +7,32 @@ services:
       - "5000:5000"
     environment:
       - FLASK_ENV=production
-      - DATABASE_URL=mysql+pymysql://paribus:paribus@mysql:3306/paribus
+      - DATABASE_URL=postgresql://paribus:paribus@postgres:5432/paribus
       - HOSPITAL_API_BASE_URL=https://hospital-directory.onrender.com
       - CORS_ORIGINS=*
       - REQUEST_TIMEOUT=30
       - MAX_RETRY_ATTEMPTS=3
     depends_on:
-      mysql:
+      postgres:
         condition: service_healthy
     restart: on-failure
 
-  mysql:
-    image: mysql:8.0
+  postgres:
+    image: postgres:15
     environment:
-      - MYSQL_ROOT_PASSWORD=rootpassword
-      - MYSQL_DATABASE=paribus
-      - MYSQL_USER=paribus
-      - MYSQL_PASSWORD=paribus
+      - POSTGRES_DB=paribus
+      - POSTGRES_USER=paribus
+      - POSTGRES_PASSWORD=paribus
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "paribus", "-pparibus"]
+      test: ["CMD-SHELL", "pg_isready -U paribus -d paribus"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 30s
 
 volumes:
-  mysql_data:
+  postgres_data:
